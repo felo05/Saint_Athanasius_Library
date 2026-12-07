@@ -1,4 +1,4 @@
-const CACHE_NAME = 'library-cache-v9';
+const CACHE_NAME = 'library-cache-v10';
 // On a slow connection, show the saved copy after this long (and update it in the background)
 const NETWORK_TIMEOUT_MS = 4000;
 const CORE_ASSETS = [

@@ -253,6 +253,45 @@ def preview_html(index_text, book_count):
     return PREVIEW_COUNT.sub(lambda m: m.group(1) + arabic_digits(rounded) + m.group(3), index_text, count=1)
 
 
+ID_COLUMN = "رقم"
+
+
+def assign_ids(header, data, changes):
+    """Every row gets a permanent number in the first column "رقم".
+
+    The app uses it to remember favorites and in shared links, so a book keeps
+    its number even when its title or author is corrected. New rows (empty
+    number) get the next free number; a number repeated by copy-pasting a row
+    keeps it on the first row and gives the later row a new one.
+    Returns the (possibly new) header.
+    """
+    if ID_COLUMN not in [header_key(h) for h in header]:
+        header = [ID_COLUMN] + header
+        for row in data:
+            row.insert(0, "")
+    j = [header_key(h) for h in header].index(ID_COLUMN)
+    for row in data:
+        while len(row) <= j:
+            row.append("")
+    used = set()
+    numbers = [int(r[j].strip()) for r in data if r[j].strip().isdigit()]
+    next_id = max(numbers, default=0) + 1
+    for i, row in enumerate(data):
+        v = row[j].strip()
+        if v.isdigit() and int(v) not in used:
+            used.add(int(v))
+            if v != row[j]:
+                changes.append((i + 2, ID_COLUMN, row[j], v, "book number"))
+                row[j] = v
+            continue
+        reason = "new book number" if not v else f"book number {v} repeated / invalid, new number"
+        changes.append((i + 2, ID_COLUMN, row[j], str(next_id), reason))
+        row[j] = str(next_id)
+        used.add(next_id)
+        next_id += 1
+    return header
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--file", default=DATA_FILE)
@@ -266,9 +305,9 @@ def main():
     text = raw.decode("utf-8-sig")
     rows = list(csv.reader(io.StringIO(text, newline="")))
     header, data = rows[0], rows[1:]
-    col = {header_key(h): j for j, h in enumerate(header)}
-
     changes = []  # (excel_row, column, before, after, reason)
+    header = assign_ids(header, data, changes)
+    col = {header_key(h): j for j, h in enumerate(header)}
 
     def set_cell(i, j, new, reason):
         old = data[i][j]

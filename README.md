@@ -28,7 +28,7 @@ The site is one static page on GitHub Pages. It has no server and no database: t
 
 ## Adding or editing books
 
-1. Open `data.csv` in Excel and add the new books at the bottom. Keep the same columns.
+1. Open `data.csv` in Excel and add the new books at the bottom. Keep the same columns, and leave **رقم** empty for new books.
 2. Save as **CSV UTF-8 (Comma delimited)**.
 3. Run the clean-up script. It fixes spacing, spelling variants, part numbers, shelf codes and Excel's date mix-ups (`1-15` → `15-Jan`):
    ```
@@ -47,6 +47,7 @@ After each push, the **Check book data** GitHub Action runs `tools/normalize_dat
 
 | Column | Meaning |
 |---|---|
+| رقم | Permanent book number, filled in by the clean-up script. Favorites and shared links use it, so they keep working when a title or author is corrected. Never edit, reuse or renumber it. |
 | م. رف / م. مجموعة / م. التصنيف / التصنيف | Where the copy is on the shelves. التصنيف is the letter أ / ب / ج / د. |
 | اسم الكتاب | Title. Don't repeat the part number here. |
 | الجزء | Part number(s), e.g. `1` or `1، 2`. |
