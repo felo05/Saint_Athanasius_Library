@@ -38,6 +38,7 @@
             --accent: #007bff;
             --accent-soft: #cfe2ff;
             --shadow: rgba(0, 0, 0, 0.08);
+            --mark-bg: #ffe98a;
         }
 
         html.dark-theme {
@@ -51,6 +52,7 @@
             --accent: #4dabf7;
             --accent-soft: #294764;
             --shadow: rgba(0, 0, 0, 0.4);
+            --mark-bg: #6a5713;
         }
 
         body {
@@ -139,6 +141,93 @@
             min-width: 0;
         }
 
+        .filter-button {
+            flex: 0 0 auto;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 14px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text);
+            font: inherit;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .filter-button.active {
+            border-color: var(--accent);
+        }
+
+        .filter-count {
+            min-width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+        }
+
+        /* Active filters under the controls: tap a chip to remove it */
+        .active-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-width: 700px;
+            margin: 8px auto 0;
+        }
+
+        .active-filters:empty {
+            display: none;
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 34px;
+            padding: 4px 12px;
+            border: 1px solid var(--border);
+            border-radius: 17px;
+            background: var(--surface);
+            color: var(--text);
+            font: inherit;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .chip.selected {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            font-weight: 700;
+        }
+
+        .chip .chip-count {
+            color: var(--text-muted);
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .chip .chip-x {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        /* Search matches */
+        mark {
+            background: var(--mark-bg);
+            color: inherit;
+            border-radius: 3px;
+            padding: 0 1px;
+        }
+
         .search-bar input,
         .controls-row select {
             padding: 13px 14px;
@@ -217,6 +306,27 @@
         .book-card .book-author {
             font-size: 13px;
             color: var(--text-muted);
+        }
+
+        .book-card .book-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .copies-badge {
+            flex-shrink: 0;
+            font-size: 12px;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0 6px;
+        }
+
+        .card-flags {
+            flex-shrink: 0;
+            font-size: 13px;
         }
 
         /* Part / volume number next to the title ("ج1") */
@@ -643,6 +753,142 @@
             }
         }
 
+        /* Book details: list buttons and copies */
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            margin: -4px 0 12px;
+            flex-wrap: wrap;
+        }
+
+        .list-toggle {
+            min-height: 40px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font: inherit;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .list-toggle[aria-pressed="true"] {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            font-weight: 700;
+        }
+
+        .copies {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 2px solid var(--border-soft);
+        }
+
+        .copies h4 {
+            margin: 0 0 8px;
+            font-size: 15px;
+        }
+
+        .copy-row {
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: var(--bg);
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .copy-row .copy-where {
+            font-weight: 700;
+        }
+
+        .copy-row .copy-diff {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin-top: 2px;
+        }
+
+        /* Filter panel */
+        .filter-section {
+            padding: 10px 0 14px;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .filter-section:last-of-type {
+            border-bottom: none;
+        }
+
+        .filter-section h4 {
+            margin: 0 0 8px;
+            font-size: 15px;
+        }
+
+        .chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chip-list.scroll {
+            max-height: 210px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 2px;
+        }
+
+        .filter-search {
+            width: 100%;
+            margin-bottom: 8px;
+            padding: 10px 12px;
+            font: inherit;
+            font-size: 16px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text);
+            outline: none;
+        }
+
+        .filter-search:focus {
+            border-color: var(--accent);
+        }
+
+        .filter-footer {
+            position: sticky;
+            bottom: calc(-22px - env(safe-area-inset-bottom, 0px));
+            display: flex;
+            gap: 8px;
+            padding: 12px 0 0;
+            background: var(--surface);
+        }
+
+        .filter-footer button {
+            flex: 1;
+            min-height: 46px;
+            border-radius: 10px;
+            font: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            border: none;
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            border: 2px solid var(--border);
+            color: var(--text);
+        }
+
+        .empty-note {
+            color: var(--text-faint);
+            font-size: 13px;
+        }
+
         /* Small phones */
         @media (max-width: 360px) {
             h2 {
@@ -671,6 +917,10 @@
 
             .controls-row select {
                 flex: 0 0 220px;
+            }
+
+            .filter-footer {
+                bottom: -24px;
             }
 
             .card-grid {
@@ -743,7 +993,7 @@
         <div class="search-bar">
             <input type="search" id="searchInput" placeholder="ابحث..." enterkeyhint="search" autocomplete="off"
                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
-            <button class="search-clear hidden" id="searchClear" aria-label="مسح البحث">✕</button>
+            <button type="button" class="search-clear hidden" id="searchClear" aria-label="مسح البحث">✕</button>
             <ul class="suggestions hidden" id="suggestions" role="listbox"></ul>
         </div>
 
@@ -755,18 +1005,36 @@
                 <option value="author">ترتيب حسب المؤلف</option>
                 <option value="year">ترتيب حسب سنة النشر</option>
             </select>
+            <button type="button" class="filter-button" id="filterOpen" aria-haspopup="dialog">
+                <span aria-hidden="true">⚲</span> تصفية
+                <span class="filter-count hidden" id="filterCount"></span>
+            </button>
         </div>
+
+        <div class="active-filters" id="activeFilters"></div>
 
         <div class="result-count" id="resultCount"></div>
     </div>
 
     <div class="card-grid" id="cardGrid"></div>
 
-    <div class="modal-overlay hidden" id="modalOverlay">
+    <div class="modal-overlay hidden" id="modalOverlay" role="dialog" aria-labelledby="modalTitle">
         <div class="modal-box">
-            <button class="modal-close" id="modalClose">✕</button>
+            <button class="modal-close" id="modalClose" aria-label="إغلاق">✕</button>
             <div class="modal-title" id="modalTitle"></div>
             <div id="modalDetails"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="filterOverlay" role="dialog" aria-labelledby="filterTitle">
+        <div class="modal-box">
+            <button class="modal-close" id="filterClose" aria-label="إغلاق">✕</button>
+            <div class="modal-title" id="filterTitle">تصفية النتائج</div>
+            <div id="filterBody"></div>
+            <div class="filter-footer">
+                <button type="button" class="btn-secondary" id="filterReset">مسح التصفية</button>
+                <button type="button" class="btn-primary" id="filterApply">عرض النتائج</button>
+            </div>
         </div>
     </div>
 
@@ -787,10 +1055,14 @@
         const PART_FIELD = "الجزء";
 
         // "1" -> "ج1", "1، 2" -> "ج1، 2"; non-numeric parts (e.g. months) as written
+        // If the title still names a part itself ("معجم ... ج1" with الجزء 6), the
+        // column holds the book's number in its series, so show "رقم 6", not "ج6".
+        const TITLE_PART_MARKER = /(^|[\s(\-–])(ج\s*\.?\s*\d|(ال)?جزء)/;
         function partLabel(row) {
             const part = (row[PART_FIELD] || '').toString().trim();
             if (!part) return '';
-            return /^\d/.test(part) ? 'ج' + part : part;
+            if (!/^\d/.test(part)) return part;
+            return TITLE_PART_MARKER.test(row[TITLE_FIELD] || '') ? 'رقم ' + part : 'ج' + part;
         }
         const ALL_COLUMNS_VALUE = "__ALL__";
         const PAGE_SIZE = 24;
@@ -829,7 +1101,25 @@
         function cleanHeader(h) {
             return h.replace(/^﻿/, '').replace(/\s+/g, ' ').trim();
         }
-        let currentRows = [];
+        // Several fields can hold more than one person ("أ، ب"); they're split for
+        // counting and browsing so each person is counted and linked separately.
+        const PERSON_FIELDS = ["اسم المؤلف", "اسم المترجم"];
+        // Where a copy sits on the shelves: listed per copy when a book has several
+        const LOCATION_FIELDS = ["م. رف", "م. مجموعة", "م. التصنيف", "التصنيف"];
+        const LISTS_KEY = "lib_lists";
+
+        // A "book" groups identical copies (same title, author and part)
+        let groups = [];
+        let currentGroups = [];
+        let modalGroup = null;
+        let highlightWords = [];
+        let highlightTitle = false;
+        let highlightAuthor = false;
+
+        // Filters chosen in the filter panel, plus "browse": exact value tapped
+        // in book details, stats or suggestions ({field, key, label}).
+        const filters = { list: '', letter: '', category: '', decade: '', browse: null };
+        const lists = { fav: new Set(), read: new Set() };
         let renderedCount = 0;
         let scrollObserver = null;
 
@@ -867,14 +1157,28 @@
                     return h === PART_FIELD && v ? `${v} ${normalizeArabic(partLabel(row))}` : v;
                 }));
 
+                buildGroups();
+                loadLists();
                 setupColumnDropdown();
                 restoreSavedState();
+                setupFilters();
 
-                document.getElementById('cardGrid').addEventListener('click', (e) => {
-                    const card = e.target.closest('.book-card');
-                    if (!card) return;
+                const grid = document.getElementById('cardGrid');
+                const openCard = (card) => {
                     const idx = parseInt(card.getAttribute('data-index'), 10);
-                    openModal(currentRows[idx]);
+                    openModal(currentGroups[idx], card);
+                };
+                grid.addEventListener('click', (e) => {
+                    const card = e.target.closest('.book-card');
+                    if (card) openCard(card);
+                });
+                // Cards are buttons for keyboard users: Enter / Space opens the details
+                grid.addEventListener('keydown', (e) => {
+                    const card = e.target.closest('.book-card');
+                    if (card && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        openCard(card);
+                    }
                 });
 
                 refreshResults();
@@ -971,6 +1275,58 @@
             document.getElementById('searchClear').classList.toggle('hidden', !hasText);
         }
 
+        function buildGroups() {
+            const byKey = new Map();
+            groups = [];
+            allRows.forEach((row, i) => {
+                Object.defineProperty(row, '__i', { value: i });
+                const title = normalizeArabic(row[TITLE_FIELD]);
+                const key = title
+                    ? [title, normalizeArabic(row[AUTHOR_FIELD]), normalizeArabic(row[PART_FIELD])].join('|')
+                    : '#' + i;   // books without a title are never merged
+                let g = byKey.get(key);
+                if (!g) {
+                    g = { key, rows: [] };
+                    byKey.set(key, g);
+                    groups.push(g);
+                }
+                g.rows.push(row);
+            });
+        }
+
+        // "أ، ب" / "أ - ب" / "أ و ب" -> ["أ", "ب"] for person fields
+        function splitValues(field, value) {
+            const v = (value || '').toString().replace(/\s+/g, ' ').trim();
+            if (!v) return [];
+            if (!PERSON_FIELDS.includes(field)) return [v];
+            return v.split(/\s*،\s*|\s+-\s+|\s+و\s+/).map(x => x.trim()).filter(Boolean);
+        }
+
+        function decadeOf(row) {
+            const y = parseInt(normalizeArabic(row[YEAR_FIELD]), 10);
+            return y >= 1000 && y <= 2100 ? Math.floor(y / 10) * 10 : null;
+        }
+
+        function groupPassesFilters(g) {
+            const row = g.rows[0];
+            if (filters.list && !lists[filters.list].has(g.key)) return false;
+            if (filters.letter && (row[CATEGORY_LETTER_FIELD] || '').trim() !== filters.letter) return false;
+            if (filters.category && normalizeArabic(row[CATEGORY_FIELD]) !== filters.category) return false;
+            if (filters.decade && decadeOf(row) !== Number(filters.decade)) return false;
+            if (filters.browse) {
+                const { field, key } = filters.browse;
+                const hit = g.rows.some(r => splitValues(field, r[field]).some(v => normalizeArabic(v) === key));
+                if (!hit) return false;
+            }
+            return true;
+        }
+
+        function sortGroups(list, mode) {
+            if (mode === 'default') return list;
+            const byRow = new Map(list.map(g => [g.rows[0], g]));
+            return sortRows(list.map(g => g.rows[0]), mode).map(r => byRow.get(r));
+        }
+
         function refreshResults() {
             const query = normalizeArabic(document.getElementById('searchInput').value);
             const column = document.getElementById('columnSelect').value;
@@ -978,35 +1334,93 @@
 
             // Every word must match, in any order (and, for "all columns",
             // in any column): "تفسير شنوده" finds "البابا شنوده ... تفسير".
-            let filtered = allRows;
+            // A book matches when any of its copies does.
             const words = query ? query.split(' ') : [];
-            if (words.length) {
-                const colIdx = headers.indexOf(column);
-                filtered = allRows.filter((row, i) => {
-                    const norm = normIndex[i];
-                    if (colIdx === -1) return words.every(w => norm.some(v => v.includes(w)));
-                    return words.every(w => norm[colIdx].includes(w));
-                });
-            }
+            const colIdx = headers.indexOf(column);
+            const rowMatches = (row) => {
+                const norm = normIndex[row.__i];
+                if (colIdx === -1) return words.every(w => norm.some(v => v.includes(w)));
+                return words.every(w => norm[colIdx].includes(w));
+            };
+            const result = groups.filter(g =>
+                groupPassesFilters(g) && (!words.length || g.rows.some(rowMatches)));
 
-            renderCards(sortRows(filtered, sortMode));
+            highlightWords = words;
+            highlightTitle = colIdx === -1 || column === TITLE_FIELD;
+            highlightAuthor = colIdx === -1 || column === AUTHOR_FIELD;
+            renderCards(sortGroups(result, sortMode));
+            renderActiveFilters();
             saveState(document.getElementById('searchInput').value, column, sortMode);
         }
 
-        function renderCards(rows) {
+        function copiesLabel(n) {
+            if (n === 2) return 'نسختان';
+            return n <= 10 ? `${n} نسخ` : `${n} نسخة`;
+        }
+
+        function renderCards(list) {
             const grid = document.getElementById('cardGrid');
-            currentRows = rows;
+            currentGroups = list;
             renderedCount = 0;
             if (scrollObserver) scrollObserver.disconnect();
             grid.innerHTML = '';
-            document.getElementById('resultCount').textContent = `عدد النتائج: ${rows.length}`;
+            const copies = list.reduce((n, g) => n + g.rows.length, 0);
+            document.getElementById('resultCount').textContent =
+                `عدد النتائج: ${list.length}` + (copies > list.length ? ` (${copies} نسخة)` : '');
+            const apply = document.getElementById('filterApply');
+            if (apply) apply.textContent = `عرض النتائج (${list.length})`;
 
-            if (rows.length === 0) {
+            if (list.length === 0) {
                 grid.innerHTML = `<div class="no-results">لا توجد نتائج مطابقة</div>`;
                 return;
             }
 
             loadNextChunk();
+        }
+
+        // ---------- Highlighting search words ----------
+        // Build a pattern that matches a normalized word in the original text,
+        // so "شنوده" also highlights "شنودة" and diacritics in between.
+        const VARIANTS = { 'ا': '[اأإآٱ]', 'ه': '[هة]', 'ي': '[يىئ]', 'و': '[وؤ]' };
+        const MARKS = '[\\u064B-\\u065F\\u0670\\u0640]*';
+        function wordPattern(word) {
+            return [...word].map(ch => {
+                if (VARIANTS[ch]) return VARIANTS[ch];
+                if (/[0-9]/.test(ch)) return `[${ch}${String.fromCharCode(0x0660 + Number(ch))}]`;
+                return ch.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&');
+            }).join(MARKS);
+        }
+
+        function highlight(text, words) {
+            const value = String(text || '');
+            if (!words.length || !value) return escapeHtml(value);
+            const re = new RegExp(words.map(wordPattern).sort((a, b) => b.length - a.length).join('|'), 'gi');
+            let html = '', last = 0;
+            for (const m of value.matchAll(re)) {
+                if (!m[0]) continue;
+                html += escapeHtml(value.slice(last, m.index)) + '<mark>' + escapeHtml(m[0]) + '</mark>';
+                last = m.index + m[0].length;
+            }
+            return html + escapeHtml(value.slice(last));
+        }
+
+        function cardHtml(g, idx) {
+            const row = g.rows[0];
+            const title = row[TITLE_FIELD] || 'بدون عنوان';
+            const author = row[AUTHOR_FIELD] || '';
+            const part = partLabel(row);
+            const badge = part ? `<span class="part-badge">${escapeHtml(part)}</span>` : '';
+            const flags = (lists.fav.has(g.key) ? '♥' : '') + (lists.read.has(g.key) ? '🔖' : '');
+            const flagHtml = flags
+                ? `<span class="card-flags" title="${lists.fav.has(g.key) ? 'في المفضلة' : 'في قائمة القراءة'}">${flags}</span>` : '';
+            const copies = g.rows.length > 1 ? `<span class="copies-badge">${copiesLabel(g.rows.length)}</span>` : '';
+            return `<div class="book-card" role="button" tabindex="0" data-index="${idx}">
+                    <div class="book-title">${highlightTitle ? highlight(title, highlightWords) : escapeHtml(title)}${badge}</div>
+                    <div class="book-meta">
+                        <div class="book-author">${highlightAuthor ? highlight(author, highlightWords) : escapeHtml(author)}</div>
+                        ${flagHtml}${copies}
+                    </div>
+                </div>`;
         }
 
         function loadNextChunk() {
@@ -1015,23 +1429,11 @@
             const oldSentinel = document.getElementById('scrollSentinel');
             if (oldSentinel) oldSentinel.remove();
 
-            const nextRows = currentRows.slice(renderedCount, renderedCount + PAGE_SIZE);
-            const html = nextRows.map((row, i) => {
-                const idx = renderedCount + i;
-                const title = row[TITLE_FIELD] || 'بدون عنوان';
-                const author = row[AUTHOR_FIELD] || '';
-                const part = partLabel(row);
-                const badge = part ? `<span class="part-badge">${escapeHtml(part)}</span>` : '';
-                return `<div class="book-card" data-index="${idx}">
-                    <div class="book-title">${escapeHtml(title)}${badge}</div>
-                    <div class="book-author">${escapeHtml(author)}</div>
-                </div>`;
-            }).join("");
+            const next = currentGroups.slice(renderedCount, renderedCount + PAGE_SIZE);
+            grid.insertAdjacentHTML('beforeend', next.map((g, i) => cardHtml(g, renderedCount + i)).join(''));
+            renderedCount += next.length;
 
-            grid.insertAdjacentHTML('beforeend', html);
-            renderedCount += nextRows.length;
-
-            if (renderedCount < currentRows.length) {
+            if (renderedCount < currentGroups.length) {
                 const sentinel = document.createElement('div');
                 sentinel.id = 'scrollSentinel';
                 sentinel.className = 'scroll-sentinel';
@@ -1049,51 +1451,243 @@
             }
         }
 
-        function openModal(row) {
-            modalRow = row;
-            const modal = document.getElementById('modalOverlay');
-            document.getElementById('modalTitle').textContent = row[TITLE_FIELD] || 'تفاصيل الكتاب';
-
-            const details = headers
-                .filter(h => h !== TITLE_FIELD && (row[h] || '').toString().trim() !== '')
-                .map(h => {
-                    const value = BROWSABLE_FIELDS.includes(h)
-                        ? `<button type="button" class="detail-link" data-field="${headers.indexOf(h)}"
-                               title="عرض كل الكتب: ${escapeHtml(row[h])}">${escapeHtml(row[h])}</button>`
-                        : `<span class="detail-value">${escapeHtml(row[h])}</span>`;
-                    return `<div class="detail-row">
-                        <span class="detail-label">${escapeHtml(h)}</span>
-                        ${value}
-                    </div>`;
-                }).join("");
-
-            document.getElementById('modalDetails').innerHTML = details || '<div class="detail-row">لا توجد تفاصيل إضافية</div>';
-            modal.classList.remove('hidden');
+        // ---------- Book details ----------
+        function detailValueHtml(h, value) {
+            if (!BROWSABLE_FIELDS.includes(h)) return `<span class="detail-value">${escapeHtml(value)}</span>`;
+            // One link per person, so "أ، ب" links to each of them
+            const parts = splitValues(h, value);
+            const links = parts.map(v =>
+                `<button type="button" class="detail-link" data-field="${headers.indexOf(h)}" data-value="${escapeHtml(v)}"
+                    title="عرض كل الكتب: ${escapeHtml(v)}">${escapeHtml(v)}</button>`);
+            return `<span class="detail-value">${links.join('، ')}</span>`;
         }
 
-        // Tap an author / series / publisher in the details to list all their books
+        function listButtonsHtml(g) {
+            const fav = lists.fav.has(g.key), read = lists.read.has(g.key);
+            return `<div class="modal-actions">
+                <button type="button" class="list-toggle" data-list="fav" aria-pressed="${fav}">${fav ? '♥ في المفضلة' : '♡ المفضلة'}</button>
+                <button type="button" class="list-toggle" data-list="read" aria-pressed="${read}">${read ? '✓ في قائمة القراءة' : '🔖 للقراءة'}</button>
+            </div>`;
+        }
+
+        function openModal(g, opener) {
+            if (!g) return;
+            modalGroup = g;
+            const row = g.rows[0];
+            document.getElementById('modalTitle').textContent = row[TITLE_FIELD] || 'تفاصيل الكتاب';
+
+            const multi = g.rows.length > 1;
+            // Fields that differ between copies (publisher, year, edition...) are shown per copy
+            const differing = multi
+                ? headers.filter(h => !LOCATION_FIELDS.includes(h) &&
+                    new Set(g.rows.map(r => (r[h] || '').toString().trim())).size > 1)
+                : [];
+            const perCopy = new Set([TITLE_FIELD, ...(multi ? LOCATION_FIELDS : []), ...differing]);
+
+            const details = headers
+                .filter(h => !perCopy.has(h) && (row[h] || '').toString().trim() !== '')
+                .map(h => `<div class="detail-row">
+                        <span class="detail-label">${escapeHtml(h)}</span>
+                        ${detailValueHtml(h, row[h])}
+                    </div>`).join('');
+
+            let copies = '';
+            if (multi) {
+                copies = `<div class="copies"><h4>النسخ (${g.rows.length})</h4>` + g.rows.map(r => {
+                    const where = LOCATION_FIELDS.filter(h => (r[h] || '').trim())
+                        .map(h => `${h} ${r[h]}`).join(' · ');
+                    const diff = differing.filter(h => (r[h] || '').trim())
+                        .map(h => `${h}: ${r[h]}`).join(' · ');
+                    return `<div class="copy-row">
+                        <div class="copy-where">${escapeHtml(where || 'بدون موقع')}</div>
+                        ${diff ? `<div class="copy-diff">${escapeHtml(diff)}</div>` : ''}
+                    </div>`;
+                }).join('') + '</div>';
+            }
+
+            document.getElementById('modalDetails').innerHTML =
+                listButtonsHtml(g) + (details || '<div class="detail-row">لا توجد تفاصيل إضافية</div>') + copies;
+            showOverlay('modalOverlay', opener);
+        }
+
         document.getElementById('modalDetails').addEventListener('click', (e) => {
+            // ♡ / 🔖 buttons
+            const toggle = e.target.closest('.list-toggle');
+            if (toggle && modalGroup) {
+                const name = toggle.getAttribute('data-list');
+                const set = lists[name];
+                if (set.has(modalGroup.key)) set.delete(modalGroup.key); else set.add(modalGroup.key);
+                saveLists();
+                toggle.outerHTML = new DOMParser().parseFromString(listButtonsHtml(modalGroup), 'text/html')
+                    .querySelector(`[data-list="${name}"]`).outerHTML;
+                refreshCard(modalGroup);
+                return;
+            }
+            // Tap an author / series / publisher to list all their books
             const link = e.target.closest('.detail-link');
-            if (!link || !modalRow) return;
+            if (!link) return;
             const field = headers[parseInt(link.getAttribute('data-field'), 10)];
-            closeModal();
-            browseTo(field, modalRow[field]);
+            const value = link.getAttribute('data-value');
+            closeOverlay();
+            browseTo(field, value);
         });
 
-        // Show every book whose `field` matches `value` (used by the book
-        // details links and the statistics page).
+        // Redraw one card (after ♡ / 🔖) without losing the scroll position
+        function refreshCard(g) {
+            const idx = currentGroups.indexOf(g);
+            const card = document.querySelector(`.book-card[data-index="${idx}"]`);
+            if (idx >= 0 && card) card.outerHTML = cardHtml(g, idx);
+        }
+
+        // Show every book whose `field` is exactly `value` (from book details,
+        // the statistics page and the suggestions). Shown as a removable chip.
         function browseTo(field, rawValue) {
             const value = (rawValue || '').toString().trim();
             if (!headers.includes(field) || !value) return;
 
-            document.getElementById('columnSelect').value = field;
-            document.getElementById('searchInput').value = value;
+            filters.browse = { field, key: normalizeArabic(value), label: value };
+            document.getElementById('searchInput').value = '';
+            document.getElementById('columnSelect').value = ALL_COLUMNS_VALUE;
             if (document.getElementById('sortSelect').value === 'default') {
                 document.getElementById('sortSelect').value = 'title';
             }
             updateClearButton();
             refreshResults();
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ---------- Favorites & reading list (saved on this device) ----------
+        function loadLists() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(LISTS_KEY) || '{}');
+                lists.fav = new Set(saved.fav || []);
+                lists.read = new Set(saved.read || []);
+            } catch (e) { }
+        }
+
+        function saveLists() {
+            try {
+                localStorage.setItem(LISTS_KEY, JSON.stringify({ fav: [...lists.fav], read: [...lists.read] }));
+            } catch (e) { }
+        }
+
+        // ---------- Filters ----------
+        const LIST_LABELS = { fav: '♥ المفضلة', read: '🔖 قائمة القراءة' };
+        let facetData = null;
+
+        function decadeLabel(d) {
+            return `⁦${d}–${Number(d) + 9}⁩`;
+        }
+
+        function buildFacetData() {
+            const letters = new Map(), decades = new Map();
+            groups.forEach(g => {
+                const row = g.rows[0];
+                const l = (row[CATEGORY_LETTER_FIELD] || '').trim();
+                if (l) letters.set(l, (letters.get(l) || 0) + 1);
+                const d = decadeOf(row);
+                if (d) decades.set(d, (decades.get(d) || 0) + 1);
+            });
+            facetData = {
+                letters: [...letters.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ar')),
+                decades: [...decades.entries()].sort((a, b) => b[0] - a[0]),
+                categories: countField(CATEGORY_FIELD)
+            };
+        }
+
+        function chipHtml(facet, value, label, count) {
+            const selected = String(filters[facet]) === String(value);
+            return `<button type="button" class="chip${selected ? ' selected' : ''}" data-facet="${facet}"
+                data-value="${escapeHtml(value)}" aria-pressed="${selected}">${escapeHtml(label)}
+                ${count !== undefined ? `<span class="chip-count">${count}</span>` : ''}</button>`;
+        }
+
+        function renderFilterBody() {
+            if (!facetData) buildFacetData();
+            const listChips = ['fav', 'read'].map(k => chipHtml('list', k, LIST_LABELS[k], lists[k].size)).join('');
+            const listNote = lists.fav.size + lists.read.size === 0
+                ? '<div class="empty-note">اضغط ♡ أو 🔖 في تفاصيل أي كتاب لإضافته إلى قوائمك.</div>' : '';
+            document.getElementById('filterBody').innerHTML = `
+                <section class="filter-section"><h4>قوائمي</h4>
+                    <div class="chip-list">${listChips}</div>${listNote}</section>
+                <section class="filter-section"><h4>${CATEGORY_LETTER_FIELD}</h4>
+                    <div class="chip-list">${facetData.letters.map(([l, n]) => chipHtml('letter', l, l, n)).join('')}</div></section>
+                <section class="filter-section"><h4>${CATEGORY_FIELD}</h4>
+                    <input type="search" class="filter-search" id="categorySearch" placeholder="ابحث في التصنيفات..." autocomplete="off">
+                    <div class="chip-list scroll" id="categoryChips">${facetData.categories
+                        .map(c => chipHtml('category', normalizeArabic(c.label), c.label, c.count)).join('')}</div></section>
+                <section class="filter-section"><h4>عقد النشر</h4>
+                    <div class="chip-list">${facetData.decades.map(([d, n]) => chipHtml('decade', d, decadeLabel(d), n)).join('')}</div></section>`;
+        }
+
+        function filterLabel(facet) {
+            const v = filters[facet];
+            if (facet === 'list') return LIST_LABELS[v];
+            if (facet === 'letter') return `${CATEGORY_LETTER_FIELD}: ${v}`;
+            if (facet === 'decade') return `عقد النشر: ${decadeLabel(v)}`;
+            if (facet === 'category') {
+                const c = facetData && facetData.categories.find(x => normalizeArabic(x.label) === v);
+                return `${CATEGORY_FIELD}: ${c ? c.label : v}`;
+            }
+            if (facet === 'browse') return `${v.field}: ${v.label}`;
+            return '';
+        }
+
+        function renderActiveFilters() {
+            const active = Object.keys(filters).filter(f => filters[f]);
+            document.getElementById('activeFilters').innerHTML = active.map(f =>
+                `<button type="button" class="chip selected" data-remove="${f}" aria-label="إزالة: ${escapeHtml(filterLabel(f))}">
+                    ${escapeHtml(filterLabel(f))} <span class="chip-x" aria-hidden="true">✕</span></button>`).join('');
+            const n = active.filter(f => f !== 'browse').length;
+            const count = document.getElementById('filterCount');
+            count.textContent = n;
+            count.classList.toggle('hidden', n === 0);
+            document.getElementById('filterOpen').classList.toggle('active', n > 0);
+        }
+
+        function setupFilters() {
+            if (!facetData) buildFacetData();
+            document.getElementById('filterOpen').addEventListener('click', (e) => {
+                renderFilterBody();
+                showOverlay('filterOverlay', e.currentTarget);
+            });
+            document.getElementById('filterClose').addEventListener('click', closeOverlay);
+            document.getElementById('filterApply').addEventListener('click', () => {
+                closeOverlay();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            document.getElementById('filterReset').addEventListener('click', () => {
+                Object.keys(filters).forEach(f => { filters[f] = f === 'browse' ? null : ''; });
+                refreshResults();
+                renderFilterBody();
+            });
+            document.getElementById('filterBody').addEventListener('click', (e) => {
+                const chip = e.target.closest('.chip[data-facet]');
+                if (!chip) return;
+                const facet = chip.getAttribute('data-facet');
+                const value = chip.getAttribute('data-value');
+                filters[facet] = String(filters[facet]) === value ? '' : value;
+                chip.parentElement.querySelectorAll('.chip').forEach(c => {
+                    const on = c === chip && filters[facet] !== '';
+                    c.classList.toggle('selected', on);
+                    c.setAttribute('aria-pressed', on);
+                });
+                refreshResults();
+            });
+            document.getElementById('filterBody').addEventListener('input', (e) => {
+                if (e.target.id !== 'categorySearch') return;
+                const q = normalizeArabic(e.target.value);
+                document.querySelectorAll('#categoryChips .chip').forEach(c => {
+                    c.classList.toggle('hidden', !!q && !normalizeArabic(c.textContent).includes(q));
+                });
+            });
+            document.getElementById('activeFilters').addEventListener('click', (e) => {
+                const chip = e.target.closest('[data-remove]');
+                if (!chip) return;
+                const f = chip.getAttribute('data-remove');
+                filters[f] = f === 'browse' ? null : '';
+                refreshResults();
+            });
         }
 
         // ---------- Search suggestions ----------
@@ -1243,20 +1837,23 @@
         // Count values of a field. Spelling variants (شنوده / شنودة) are counted
         // together; the most common spelling is the one displayed.
         function countField(field) {
-            const groups = new Map();
-            allRows.forEach(row => {
-                const raw = (row[field] || '').toString().replace(/\s+/g, ' ').trim();
-                if (!raw) return;
-                const key = normalizeArabic(raw);
-                let g = groups.get(key);
-                if (!g) groups.set(key, g = { count: 0, spellings: new Map() });
-                g.count++;
-                g.spellings.set(raw, (g.spellings.get(raw) || 0) + 1);
+            const counts = new Map();
+            groups.forEach(g => {
+                const seen = new Set();
+                g.rows.forEach(r => splitValues(field, r[field]).forEach(v => {
+                    const key = normalizeArabic(v);
+                    if (seen.has(key)) return;   // count each book once
+                    seen.add(key);
+                    let c = counts.get(key);
+                    if (!c) counts.set(key, c = { count: 0, spellings: new Map() });
+                    c.count++;
+                    c.spellings.set(v, (c.spellings.get(v) || 0) + 1);
+                }));
             });
-            return [...groups.values()]
-                .map(g => ({
-                    label: [...g.spellings.entries()].sort((a, b) => b[1] - a[1])[0][0],
-                    count: g.count
+            return [...counts.values()]
+                .map(c => ({
+                    label: [...c.spellings.entries()].sort((a, b) => b[1] - a[1])[0][0],
+                    count: c.count
                 }))
                 .sort((a, b) => b.count - a.count);
         }
@@ -1294,18 +1891,16 @@
             const publishers = countField(PUBLISHER_FIELD);
             const series = countField(SERIES_FIELD);
             const categories = countField(CATEGORY_FIELD);
-            const translated = allRows.filter(r => (r[TRANSLATOR_FIELD] || '').trim()).length;
+            const translated = groups.filter(g => g.rows.some(r => (r[TRANSLATOR_FIELD] || '').trim())).length;
 
             const letters = countField(CATEGORY_LETTER_FIELD)
                 .sort((a, b) => a.label.localeCompare(b.label, 'ar'));
 
             // Books per decade, in time order; invalid years are skipped
             const decades = new Map();
-            allRows.forEach(row => {
-                const y = parseInt(normalizeArabic(row[YEAR_FIELD]), 10);
-                if (!(y >= 1000 && y <= 2100)) return;
-                const d = Math.floor(y / 10) * 10;
-                decades.set(d, (decades.get(d) || 0) + 1);
+            groups.forEach(g => {
+                const d = decadeOf(g.rows[0]);
+                if (d) decades.set(d, (decades.get(d) || 0) + 1);
             });
             const decadeItems = [...decades.entries()]
                 .sort((a, b) => b[0] - a[0])
@@ -1313,7 +1908,7 @@
                 .map(([d, count]) => ({ label: `\u2066${d}–${d + 9}\u2069`, count }));
 
             const tiles = [
-                [fmt(allRows.length), 'كتاب'],
+                [fmt(groups.length), `كتاب (${fmt(allRows.length)} نسخة)`],
                 [fmt(authors.length), 'مؤلف'],
                 [fmt(publishers.length), 'ناشر'],
                 [fmt(translated), 'كتاب مترجم']
@@ -1333,39 +1928,73 @@
             statsBuilt = true;
         }
 
-        function openStats() {
-            if (!allRows.length) return;
-            if (!statsBuilt) buildStats();
-            const overlay = document.getElementById('statsOverlay');
-            overlay.classList.remove('hidden');
-            overlay.scrollTop = 0;
+        // ---------- Overlays (book details, filters, stats) ----------
+        // Each open overlay adds a browser history entry, so the phone's Back
+        // button closes it instead of leaving the site.
+        const overlayStack = [];
+
+        function showOverlay(id, opener) {
+            const el = document.getElementById(id);
+            if (overlayStack.some(o => o.id === id)) return;
+            el.classList.remove('hidden');
+            el.setAttribute('aria-modal', 'true');
             document.body.style.overflow = 'hidden';
+            overlayStack.push({ id, opener: opener || document.activeElement });
+            try { history.pushState({ overlay: id }, ''); } catch (e) { }
+            const focusTarget = el.querySelector('.modal-close');
+            if (focusTarget) focusTarget.focus({ preventScroll: true });
         }
 
-        function closeStats() {
-            document.getElementById('statsOverlay').classList.add('hidden');
-            document.body.style.overflow = '';
+        function hideTopOverlay() {
+            const top = overlayStack.pop();
+            if (!top) return;
+            document.getElementById(top.id).classList.add('hidden');
+            if (!overlayStack.length) document.body.style.overflow = '';
+            // Give focus back to the card / button that opened it
+            if (top.opener && document.contains(top.opener)) top.opener.focus({ preventScroll: true });
+            else if (top.id === 'modalOverlay' && modalGroup) {
+                const card = document.querySelector(`.book-card[data-index="${currentGroups.indexOf(modalGroup)}"]`);
+                if (card) card.focus({ preventScroll: true });
+            }
+        }
+
+        // Close from a button / Esc / backdrop: go back in history, which closes it
+        function closeOverlay() {
+            if (!overlayStack.length) return;
+            const before = overlayStack.length;
+            history.back();
+            // Fallback if the history entry is missing (e.g. pushState failed)
+            setTimeout(() => { if (overlayStack.length === before) hideTopOverlay(); }, 300);
+        }
+
+        window.addEventListener('popstate', () => {
+            if (overlayStack.length) hideTopOverlay();
+        });
+
+        function openStats(e) {
+            if (!allRows.length) return;
+            if (!statsBuilt) buildStats();
+            document.getElementById('statsOverlay').scrollTop = 0;
+            showOverlay('statsOverlay', e && e.currentTarget);
         }
 
         document.getElementById('statsOpen').addEventListener('click', openStats);
-        document.getElementById('statsClose').addEventListener('click', closeStats);
+        document.getElementById('statsClose').addEventListener('click', closeOverlay);
         document.getElementById('statsBody').addEventListener('click', (e) => {
             const row = e.target.closest('button.bar-row');
             if (!row) return;
-            closeStats();
+            closeOverlay();
             browseTo(headers[parseInt(row.getAttribute('data-field'), 10)], row.getAttribute('data-value'));
         });
 
-        function closeModal() {
-            document.getElementById('modalOverlay').classList.add('hidden');
-        }
-
-        document.getElementById('modalClose').addEventListener('click', closeModal);
-        document.getElementById('modalOverlay').addEventListener('click', (e) => {
-            if (e.target.id === 'modalOverlay') closeModal();
+        document.getElementById('modalClose').addEventListener('click', closeOverlay);
+        ['modalOverlay', 'filterOverlay'].forEach(id => {
+            document.getElementById(id).addEventListener('click', (e) => {
+                if (e.target.id === id) closeOverlay();
+            });
         });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') { closeModal(); closeStats(); }
+            if (e.key === 'Escape' && overlayStack.length) closeOverlay();
         });
 
         const themeToggleBtn = document.getElementById('themeToggle');
