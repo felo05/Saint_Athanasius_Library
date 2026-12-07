@@ -12,14 +12,17 @@ The site is one static page on GitHub Pages. It has no server and no database: t
   - Spelling differences are ignored: أ/ا, ة/ه, ى/ي and tashkeel.
   - Words can be in any order.
   - Matching words are highlighted.
+  - Small typos are forgiven when nothing matches exactly: "اثناسيس" finds "أثناسيوس".
 - **Suggestions** while you type. Pick one to list that author's, publisher's or series' books.
 - **Copies** of the same book show as one card. The book's details list where each copy is shelved.
 - **Filters:** category letter, book category, decade of publication, favorites and reading list.
 - **Favorites and reading list** (♡ / 🔖). They're saved on the phone; no account is needed.
+  - Show one of them from the filter panel, then share it as text (e.g. on WhatsApp to the librarian) or print it with each book's shelf.
 - **Statistics page** (📊): top authors, categories, publishers, series, and books per decade.
 - **Shareable links:**
   - The search and filters are kept in the address, so a reload or a copied link shows the same results.
   - The share button in a book's details sends a link to that book.
+  - "↗ مشاركة النتائج" under the search shares a link to the current results.
 - **Digits:** numbers can be shown as 123 or ١٢٣ (in the filter panel).
 - **Dark mode:** follows the phone's setting, or switch with 🌙.
 
@@ -32,11 +35,12 @@ The site is one static page on GitHub Pages. It has no server and no database: t
    python3 tools/normalize_data.py
    ```
    Every change it made is listed in `data-cleanup-report.csv`, which you can open in Excel. It is safe to run any number of times.
-4. Commit and push `data.csv`. Don't commit the report.
+   It also updates the book count shown in the link preview (WhatsApp, Facebook) in `index.html`.
+4. Commit and push `data.csv` (and `index.html` if the script changed it). Don't commit the report.
 
 After each push, the **Check book data** GitHub Action runs `tools/normalize_data.py --check`.
 
-- If it fails, run step 3 and push again.
+- If it fails, run step 3 and push again. It also fails when the link-preview count is out of date.
 - Rows that need a human look, such as a missing title or an impossible year, show up as warnings.
 
 ### Columns
@@ -70,5 +74,6 @@ Then open http://localhost:8000.
 | `data.csv` | The book list. Saved as UTF-8 with BOM and Windows line endings. |
 | `sw.js` | Offline support. Bump `CACHE_NAME` when changing `index.html`. |
 | `manifest.json`, `icons/` | Home-screen app and link preview. |
+| `vendor/papaparse.min.js` | CSV reader (PapaParse 5.4.1, MIT), kept here so the site doesn't depend on a CDN. |
 | `tools/normalize_data.py` | Data clean-up and check. |
 | `.github/workflows/check-data.yml` | Runs the check on every push. |

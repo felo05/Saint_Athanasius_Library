@@ -1,4 +1,4 @@
-const CACHE_NAME = 'library-cache-v8';
+const CACHE_NAME = 'library-cache-v9';
 // On a slow connection, show the saved copy after this long (and update it in the background)
 const NETWORK_TIMEOUT_MS = 4000;
 const CORE_ASSETS = [
@@ -9,7 +9,8 @@ const CORE_ASSETS = [
     './icons/icon.svg',
     './icons/icon-192.png',
     './icons/icon-512.png',
-    './icons/apple-touch-icon.png'
+    './icons/apple-touch-icon.png',
+    './vendor/papaparse.min.js'
 ];
 
 // Links carry the search in the address (?q=...); every one is the same page

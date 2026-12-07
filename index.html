@@ -11,7 +11,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="مكتبة البابا أثناسيوس الرسولي">
     <meta property="og:title" content="مكتبة البابا أثناسيوس الرسولي - فهرس الكتب">
-    <meta property="og:description" content="ابحث في أكثر من ٧٠٠٠ كتاب بمكتبة كنيسة القديسة دميانة بالهرم: بالعنوان أو المؤلف أو التصنيف.">
+    <meta property="og:description" content="ابحث في أكثر من ٧٧٠٠ كتاب بمكتبة كنيسة القديسة دميانة بالهرم: بالعنوان أو المؤلف أو التصنيف.">
     <meta property="og:url" content="https://felo05.github.io/Saint_Athanasius_Library/">
     <meta property="og:image" content="https://felo05.github.io/Saint_Athanasius_Library/icons/og-image.png">
     <meta property="og:image:width" content="1200">
@@ -169,14 +169,14 @@
             cursor: pointer;
         }
 
-        /* Very small phones: icon-only filter button so the two lists fit */
+        /* Very small phones: the column list gets its own row so nothing is cut off */
         @media (max-width: 360px) {
-            .filter-label {
-                display: none;
+            .controls-row {
+                flex-wrap: wrap;
             }
 
-            .filter-button {
-                padding: 0 12px;
+            #columnSelect {
+                flex: 1 1 100%;
             }
         }
 
@@ -291,11 +291,98 @@
             box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.15);
         }
 
+        .result-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px 12px;
+            margin-top: 8px;
+        }
+
         .result-count {
             text-align: center;
             color: var(--text-muted);
             font-size: 13px;
-            margin-top: 8px;
+        }
+
+        .result-count.fuzzy {
+            color: var(--text);
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .result-action {
+            font: inherit;
+            font-size: 13px;
+            color: var(--accent);
+            background: none;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 6px;
+            cursor: pointer;
+        }
+
+        .result-action:hover,
+        .result-action:focus-visible {
+            background: var(--accent-soft);
+            outline: none;
+        }
+
+        /* Printed reading list / favorites */
+        #printArea {
+            display: none;
+        }
+
+        @media print {
+            html,
+            body {
+                background: #fff !important;
+            }
+
+            body > *:not(#printArea) {
+                display: none !important;
+            }
+
+            #printArea {
+                display: block !important;
+                color: #000;
+                font-size: 12pt;
+            }
+
+            #printArea h1 {
+                font-size: 16pt;
+                margin: 0 0 4pt;
+            }
+
+            #printArea .print-sub {
+                color: #555;
+                margin-bottom: 10pt;
+            }
+
+            #printArea table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            #printArea th,
+            #printArea td {
+                border: 1px solid #999;
+                padding: 4pt 6pt;
+                text-align: right;
+                vertical-align: top;
+            }
+
+            #printArea th {
+                background: #eee;
+            }
+
+            #printArea tr {
+                break-inside: avoid;
+            }
         }
 
         /* Card grid - single column on mobile for easy thumb scanning */
@@ -442,6 +529,31 @@
 
         .modal-close:active {
             background: var(--border);
+        }
+
+        /* Title + ✕ stay pinned while the sheet scrolls (e.g. phone held sideways) */
+        .sheet-header {
+            position: sticky;
+            top: -22px;
+            z-index: 3;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin: -22px -18px 12px;
+            padding: 14px 18px 10px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .sheet-header .modal-title {
+            margin: 6px 0 0;
+            padding: 0;
+        }
+
+        .sheet-header .modal-close {
+            position: static;
+            flex-shrink: 0;
         }
 
         .modal-title {
@@ -1014,6 +1126,12 @@
                 padding: 24px;
             }
 
+            .sheet-header {
+                top: -24px;
+                margin: -24px -24px 12px;
+                padding: 16px 24px 10px;
+            }
+
             .detail-row {
                 flex-direction: row;
                 justify-content: space-between;
@@ -1085,25 +1203,33 @@
 
         <div class="active-filters" id="activeFilters"></div>
 
-        <div class="result-count" id="resultCount"></div>
+        <div class="result-bar">
+            <div class="result-count" id="resultCount" aria-live="polite"></div>
+            <div class="result-actions" id="resultActions"></div>
+        </div>
     </div>
 
     <div class="card-grid" id="cardGrid"></div>
 
     <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+    <div id="printArea" aria-hidden="true"></div>
 
     <div class="modal-overlay hidden" id="modalOverlay" role="dialog" aria-labelledby="modalTitle">
         <div class="modal-box">
-            <button class="modal-close" id="modalClose" aria-label="إغلاق">✕</button>
-            <div class="modal-title" id="modalTitle"></div>
+            <div class="sheet-header">
+                <div class="modal-title" id="modalTitle"></div>
+                <button class="modal-close" id="modalClose" aria-label="إغلاق">✕</button>
+            </div>
             <div id="modalDetails"></div>
         </div>
     </div>
 
     <div class="modal-overlay hidden" id="filterOverlay" role="dialog" aria-labelledby="filterTitle">
         <div class="modal-box">
-            <button class="modal-close" id="filterClose" aria-label="إغلاق">✕</button>
-            <div class="modal-title" id="filterTitle">تصفية النتائج</div>
+            <div class="sheet-header">
+                <div class="modal-title" id="filterTitle">تصفية النتائج</div>
+                <button class="modal-close" id="filterClose" aria-label="إغلاق">✕</button>
+            </div>
             <div id="filterBody"></div>
             <div class="filter-footer">
                 <button type="button" class="btn-secondary" id="filterReset">مسح التصفية</button>
@@ -1120,7 +1246,8 @@
         <div class="stats-body" id="statsBody"></div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <!-- PapaParse 5.4.1 (MIT), kept in the repository so the site never depends on a CDN -->
+    <script src="vendor/papaparse.min.js"></script>
 
     <script>
         const TITLE_FIELD = "اسم الكتاب";
@@ -1338,7 +1465,7 @@
             return bookKey ? groups.find(g => g.key === bookKey) || null : null;
         }
 
-        function stateUrl(bookGroup) {
+        function stateUrl(bookGroup, forSharing) {
             const params = new URLSearchParams();
             const q = document.getElementById('searchInput').value.trim();
             const col = document.getElementById('columnSelect').value;
@@ -1346,11 +1473,19 @@
             if (q) params.set('q', q);
             if (q && col !== ALL_COLUMNS_VALUE) params.set('col', col);
             if (sort !== 'default') params.set('sort', sort);
-            Object.entries(URL_FILTERS).forEach(([f, name]) => { if (filters[f]) params.set(name, filters[f]); });
+            Object.entries(URL_FILTERS).forEach(([f, name]) => {
+                if (filters[f] && !(forSharing && f === 'list')) params.set(name, filters[f]);
+            });
             if (filters.browse) { params.set('bf', filters.browse.field); params.set('bv', filters.browse.label); }
             if (bookGroup) params.set('book', bookGroup.key);
             const query = params.toString();
             return location.pathname + (query ? '?' + query : '');
+        }
+
+        // Link to the current results (my lists are left out: they live on this phone only)
+        function resultsShareUrl() {
+            const url = stateUrl(null, true);
+            return location.origin + url;
         }
 
         // Link to one book only (for the share button)
@@ -1455,15 +1590,94 @@
                 if (colIdx === -1) return words.every(w => norm.some(v => v.includes(w)));
                 return words.every(w => norm[colIdx].includes(w));
             };
-            const result = groups.filter(g =>
+            let result = groups.filter(g =>
                 groupPassesFilters(g) && (!words.length || g.rows.some(rowMatches)));
 
             highlightWords = words;
+            searchWasFuzzy = false;
+            if (words.length && !result.length) {
+                // Nothing matches exactly: allow a typo or two ("اثناسيس" -> "أثناسيوس")
+                const perWord = words.map(w => fuzzyRowsFor(w, colIdx));
+                if (perWord.every(m => m.rows.size)) {
+                    result = groups.filter(g => groupPassesFilters(g) &&
+                        g.rows.some(r => perWord.every(m => m.rows.has(r.__i))));
+                    if (result.length) {
+                        searchWasFuzzy = true;
+                        highlightWords = [...new Set([...words, ...perWord.flatMap(m => m.similar)])].slice(0, 40);
+                        // Best guesses first: books whose title has the most of the (corrected) words
+                        if (sortMode === 'default') {
+                            const titleCol = headers.indexOf(TITLE_FIELD);
+                            const score = g => {
+                                const t = normIndex[g.rows[0].__i][titleCol] || '';
+                                return highlightWords.reduce((n, w) => n + (t.includes(w) ? 1 : 0), 0);
+                            };
+                            result = result.map(g => [g, score(g)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+                        }
+                    }
+                }
+            }
             highlightTitle = colIdx === -1 || column === TITLE_FIELD;
             highlightAuthor = colIdx === -1 || column === AUTHOR_FIELD;
             renderCards(sortGroups(result, sortMode));
             renderActiveFilters();
             syncUrl();
+        }
+
+        // ---------- Typo-tolerant search ----------
+        let searchWasFuzzy = false;
+        let vocab = null;   // vocab[column] = Map(word -> [row indexes])
+        const TOKEN_SPLIT = /[\s\-–—،,.()\/:؛«»"'!؟?]+/;
+
+        function buildVocab() {
+            vocab = headers.map(() => new Map());
+            normIndex.forEach((cols, i) => cols.forEach((v, j) => {
+                if (!v) return;
+                new Set(v.split(TOKEN_SPLIT)).forEach(t => {
+                    if (t.length < 3) return;
+                    let list = vocab[j].get(t);
+                    if (!list) vocab[j].set(t, list = []);
+                    list.push(i);
+                });
+            }));
+        }
+
+        // Allowed typos: none for short words, 1 for 4-6 letters, 2 for longer
+        function maxTypos(word) {
+            return word.length >= 7 ? 2 : word.length >= 4 ? 1 : 0;
+        }
+
+        // Is the edit distance between a and b at most `max`? (stops early)
+        function withinTypos(a, b, max) {
+            if (Math.abs(a.length - b.length) > max) return false;
+            let prev = Array.from({ length: b.length + 1 }, (_, k) => k);
+            for (let i = 1; i <= a.length; i++) {
+                const cur = [i];
+                let rowMin = i;
+                for (let j = 1; j <= b.length; j++) {
+                    cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                    if (cur[j] < rowMin) rowMin = cur[j];
+                }
+                if (rowMin > max) return false;
+                prev = cur;
+            }
+            return prev[b.length] <= max;
+        }
+
+        // Rows containing `word`, or a word within a typo or two of it
+        function fuzzyRowsFor(word, colIdx) {
+            if (!vocab) buildVocab();
+            const cols = colIdx === -1 ? headers.map((_, j) => j) : [colIdx];
+            const rows = new Set();
+            const similar = new Set();
+            normIndex.forEach((n, i) => { if (cols.some(j => n[j].includes(word))) rows.add(i); });
+            const max = maxTypos(word);
+            if (max) cols.forEach(j => vocab[j].forEach((idxs, token) => {
+                if (withinTypos(word, token, max)) {
+                    similar.add(token);
+                    idxs.forEach(i => rows.add(i));
+                }
+            }));
+            return { rows, similar: [...similar] };
         }
 
         function copiesLabel(n) {
@@ -1478,8 +1692,12 @@
             if (scrollObserver) scrollObserver.disconnect();
             grid.innerHTML = '';
             const copies = list.reduce((n, g) => n + g.rows.length, 0);
-            document.getElementById('resultCount').textContent =
-                `عدد النتائج: ${list.length}` + (copies > list.length ? ` (${copies} نسخة)` : '');
+            const countEl = document.getElementById('resultCount');
+            countEl.textContent = searchWasFuzzy
+                ? `لا توجد نتائج مطابقة تمامًا · أقرب النتائج: ${list.length}`
+                : `عدد النتائج: ${list.length}` + (copies > list.length ? ` (${copies} نسخة)` : '');
+            countEl.classList.toggle('fuzzy', searchWasFuzzy);
+            renderResultActions(list);
             const apply = document.getElementById('filterApply');
             if (apply) apply.textContent = `عرض النتائج (${list.length})`;
 
@@ -1661,23 +1879,98 @@
             if (idx >= 0 && card) card.outerHTML = cardHtml(g, idx);
         }
 
-        // Phone share sheet when available, otherwise copy the link
-        async function shareBook(g) {
-            const url = bookShareUrl(g);
+        // Phone share sheet when available, otherwise copy to the clipboard
+        async function shareContent({ title, text, url }, copiedMessage) {
+            if (navigator.share) {
+                try { await navigator.share(url ? { title, text, url } : { title, text }); return; }
+                catch (e) { if (e && e.name === 'AbortError') return; }
+            }
+            const copy = url ? (text ? `${text}\n${url}` : url) : text;
+            try {
+                await navigator.clipboard.writeText(copy);
+                showToast(copiedMessage);
+            } catch (e) {
+                window.prompt('انسخ:', url || text);
+            }
+        }
+
+        function shareBook(g) {
             const row = g.rows[0];
             const title = row[TITLE_FIELD] || 'كتاب';
             const text = row[AUTHOR_FIELD] ? `${title} - ${row[AUTHOR_FIELD]}` : title;
-            if (navigator.share) {
-                try { await navigator.share({ title, text, url }); return; }
-                catch (e) { if (e && e.name === 'AbortError') return; }
-            }
-            try {
-                await navigator.clipboard.writeText(url);
-                showToast('تم نسخ رابط الكتاب');
-            } catch (e) {
-                window.prompt('انسخ الرابط:', url);
-            }
+            shareContent({ title, text, url: bookShareUrl(g) }, 'تم نسخ رابط الكتاب');
         }
+
+        function shareResults() {
+            const labels = Object.keys(filters).filter(f => filters[f] && f !== 'list').map(filterLabel);
+            const q = document.getElementById('searchInput').value.trim();
+            if (q) labels.unshift(`«${q}»`);
+            shareContent({
+                title: 'مكتبة البابا أثناسيوس الرسولي',
+                text: `كتب المكتبة: ${labels.join(' · ')}`,
+                url: resultsShareUrl()
+            }, 'تم نسخ رابط النتائج');
+        }
+
+        // ---------- My lists: share as text, print ----------
+        function bookLine(g) {
+            const row = g.rows[0];
+            const part = partLabel(row);
+            const shelves = [...new Set(g.rows.map(r => (r[SHELF_FIELD] || '').trim()).filter(Boolean))];
+            return [
+                (row[TITLE_FIELD] || 'بدون عنوان') + (part ? ` (${part})` : ''),
+                row[AUTHOR_FIELD] || '',
+                shelves.length ? `رف ${shelves.join('، ')}` : ''
+            ].filter(Boolean).join(' - ');
+        }
+
+        function shareList() {
+            const name = LIST_LABELS[filters.list];
+            const lines = currentGroups.map((g, i) => `${i + 1}. ${bookLine(g)}`);
+            const text = `${name} - مكتبة البابا أثناسيوس الرسولي\n\n${lines.join('\n')}`;
+            shareContent({ title: name, text: convertDigits(text) }, 'تم نسخ القائمة');
+        }
+
+        function printList() {
+            const name = LIST_LABELS[filters.list];
+            const today = new Date().toLocaleDateString(digitMode === 'arabic' ? 'ar-EG' : 'ar-EG-u-nu-latn');
+            const rows = currentGroups.map((g, i) => {
+                const row = g.rows[0];
+                const where = g.rows.map(r => LOCATION_FIELDS.filter(h => (r[h] || '').trim())
+                    .map(h => `${h} ${r[h]}`).join(' · ')).filter(Boolean);
+                return `<tr><td>${i + 1}</td><td>${escapeHtml(row[TITLE_FIELD] || 'بدون عنوان')}</td>
+                    <td>${escapeHtml(partLabel(row))}</td><td>${escapeHtml(row[AUTHOR_FIELD] || '')}</td>
+                    <td>${where.map(escapeHtml).join('<br>')}</td></tr>`;
+            }).join('');
+            document.getElementById('printArea').innerHTML = `
+                <h1>${escapeHtml(name)} - مكتبة البابا أثناسيوس الرسولي</h1>
+                <div class="print-sub">${escapeHtml(today)} · ${currentGroups.length} كتاب</div>
+                <table><thead><tr><th>#</th><th>${TITLE_FIELD}</th><th>${PART_FIELD}</th>
+                    <th>${AUTHOR_FIELD}</th><th>المكان</th></tr></thead><tbody>${rows}</tbody></table>`;
+            window.print();
+        }
+
+        function renderResultActions(list) {
+            const el = document.getElementById('resultActions');
+            let html = '';
+            if (filters.list && list.length) {
+                html = `<button type="button" class="result-action" data-act="share-list">↗ مشاركة القائمة</button>
+                    <button type="button" class="result-action" data-act="print-list">🖨 طباعة</button>`;
+            } else if (!filters.list && list.length && (document.getElementById('searchInput').value.trim() ||
+                    Object.keys(filters).some(f => filters[f]))) {
+                html = `<button type="button" class="result-action" data-act="share-results">↗ مشاركة النتائج</button>`;
+            }
+            el.innerHTML = html;
+        }
+
+        document.getElementById('resultActions').addEventListener('click', (e) => {
+            const act = e.target.closest('[data-act]');
+            if (!act) return;
+            const name = act.getAttribute('data-act');
+            if (name === 'share-list') shareList();
+            else if (name === 'print-list') printList();
+            else if (name === 'share-results') shareResults();
+        });
 
         let toastTimer = null;
         function showToast(message) {
