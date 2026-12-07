@@ -169,6 +169,17 @@
             cursor: pointer;
         }
 
+        /* Very small phones: icon-only filter button so the two lists fit */
+        @media (max-width: 360px) {
+            .filter-label {
+                display: none;
+            }
+
+            .filter-button {
+                padding: 0 12px;
+            }
+        }
+
         .filter-button.active {
             border-color: var(--accent);
         }
@@ -264,6 +275,14 @@
             background-position: left 16px center;
             background-size: 15px;
             background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        }
+
+        @media (max-width: 360px) {
+            .controls-row select {
+                padding-left: 30px;
+                padding-right: 10px;
+                background-position: left 10px center;
+            }
         }
 
         .search-bar input:focus,
@@ -398,8 +417,10 @@
             border-radius: 18px 18px 0 0;
             max-width: 500px;
             width: 100%;
-            max-height: 88vh;
+            /* % of the overlay = the visible screen (vh on iPhone ignores the address bar) */
+            max-height: 88%;
             overflow-y: auto;
+            overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
             padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
             position: relative;
@@ -618,11 +639,15 @@
         /* Statistics page - full-screen panel */
         .stats-overlay {
             position: fixed;
-            inset: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
             z-index: 1100;
             background: var(--bg);
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
         }
 
         .stats-header {
@@ -655,7 +680,7 @@
 
         .stat-tiles {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
             margin-bottom: 14px;
         }
@@ -681,7 +706,8 @@
 
         .stats-sections {
             display: grid;
-            grid-template-columns: 1fr;
+            /* minmax(0, …) lets long names shrink (with "…") instead of widening the page */
+            grid-template-columns: minmax(0, 1fr);
             gap: 14px;
         }
 
@@ -737,6 +763,7 @@
         }
 
         .bar-label .bar-name {
+            min-width: 0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -765,11 +792,11 @@
 
         @media (min-width: 600px) {
             .stat-tiles {
-                grid-template-columns: repeat(4, 1fr);
+                grid-template-columns: repeat(4, minmax(0, 1fr));
             }
 
             .stats-sections {
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
 
@@ -876,6 +903,8 @@
         }
 
         .filter-search {
+            -webkit-appearance: none;
+            appearance: none;
             width: 100%;
             margin-bottom: 8px;
             padding: 10px 12px;
@@ -981,7 +1010,7 @@
 
             .modal-box {
                 border-radius: 14px;
-                max-height: 85vh;
+                max-height: 85%;
                 padding: 24px;
             }
 
@@ -1007,12 +1036,16 @@
 <body>
 
     <script>
-        // Apply saved theme before first paint to avoid a light/dark flash
-        try {
-            if (localStorage.getItem('lib_theme') === 'dark') {
+        // Apply the theme before first paint to avoid a light/dark flash:
+        // the visitor's choice (🌙 button) if any, otherwise the phone's setting
+        (function () {
+            let saved = null;
+            try { saved = localStorage.getItem('lib_theme'); } catch (e) { }
+            const prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            if (saved === 'dark' || (!saved && prefersDark)) {
                 document.documentElement.classList.add('dark-theme');
             }
-        } catch (e) { }
+        })();
     </script>
 
     <div id="loadingContainer" class="loading-container">
@@ -1044,8 +1077,8 @@
                 <option value="author">ترتيب حسب المؤلف</option>
                 <option value="year">ترتيب حسب سنة النشر</option>
             </select>
-            <button type="button" class="filter-button" id="filterOpen" aria-haspopup="dialog">
-                <span aria-hidden="true">⚲</span> تصفية
+            <button type="button" class="filter-button" id="filterOpen" aria-haspopup="dialog" aria-label="تصفية" title="تصفية">
+                <span aria-hidden="true">⚲</span> <span class="filter-label" aria-hidden="true">تصفية</span>
                 <span class="filter-count hidden" id="filterCount"></span>
             </button>
         </div>
