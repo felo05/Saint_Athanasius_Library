@@ -1,0 +1,20 @@
+# Checks data.csv on every push and pull request that changes it.
+# If it fails: run `python3 tools/normalize_data.py` and commit the result.
+name: Check book data
+
+on:
+  push:
+    paths: ["data.csv", "tools/**", ".github/workflows/check-data.yml"]
+  pull_request:
+    paths: ["data.csv", "tools/**", ".github/workflows/check-data.yml"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: data.csv is clean and consistent
+        run: python3 tools/normalize_data.py --check --report "$RUNNER_TEMP/data-report.csv"

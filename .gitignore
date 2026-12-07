@@ -10,3 +10,7 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+
+# Clean-up report written by tools/normalize_data.py
+data-cleanup-report.csv
+__pycache__/

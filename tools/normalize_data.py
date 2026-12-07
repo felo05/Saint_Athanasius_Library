@@ -4,6 +4,7 @@
 Usage (from the repository root):
     python3 tools/normalize_data.py                 # rewrite data.csv in place
     python3 tools/normalize_data.py --dry-run       # only write the report
+    python3 tools/normalize_data.py --check         # fail if data.csv needs clean-up (CI)
     python3 tools/normalize_data.py --report changes.csv
 
 Safe to run again after adding new books: it only changes what is inconsistent.
@@ -36,6 +37,7 @@ import argparse
 import collections
 import csv
 import io
+import os
 import re
 import sys
 import unicodedata
@@ -235,11 +237,29 @@ def remove_part_from_title(title, part):
     return t or title
 
 
+# The link preview (WhatsApp, Facebook...) can't run the page's code, so the
+# book count in its description is written into index.html by this script.
+INDEX_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "index.html")
+PREVIEW_COUNT = re.compile(r'(<meta property="og:description" content="[^"]*?أكثر من )([0-9٠-٩]+)( كتاب)')
+
+
+def arabic_digits(n):
+    return str(n).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
+
+
+def preview_html(index_text, book_count):
+    """index.html with the preview saying 'أكثر من N كتاب' (N rounded down to hundreds)."""
+    rounded = max(100, book_count // 100 * 100)
+    return PREVIEW_COUNT.sub(lambda m: m.group(1) + arabic_digits(rounded) + m.group(3), index_text, count=1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--file", default=DATA_FILE)
     ap.add_argument("--report", default="data-cleanup-report.csv")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--check", action="store_true",
+                    help="change nothing; exit with an error if data.csv needs clean-up (used by GitHub Actions)")
     args = ap.parse_args()
 
     raw = open(args.file, "rb").read()
@@ -358,12 +378,46 @@ def main():
         print(f"  {n:5}  {reason}")
     print(f"report: {args.report}")
 
+    out = io.StringIO()
+    csv.writer(out, lineterminator="\r\n").writerows([header] + data)
+    cleaned = b"\xef\xbb\xbf" + out.getvalue().encode("utf-8")
+
+    index_text = new_index = None
+    if os.path.exists(INDEX_FILE) and os.path.abspath(args.file) == os.path.abspath(DATA_FILE):
+        index_text = open(INDEX_FILE, encoding="utf-8", newline="").read()
+        new_index = preview_html(index_text, len(data))
+
+    if args.check:
+        failed = False
+        if new_index is not None and new_index != index_text:
+            print("::error::The book count in the link preview (index.html) is out of date. "
+                  "Run: python3 tools/normalize_data.py and commit the result.")
+            failed = True
+        for r, c, b, a, why in report_rows:
+            if why.startswith("CHECK"):
+                print(f"::warning title=Row {r}::{c}: {why[7:]} ({b})")
+        if cleaned != raw:
+            if changed_cells:
+                print(f"::error::{args.file} needs clean-up ({changed_cells} cells). "
+                      "Run: python3 tools/normalize_data.py and commit the result.")
+            else:
+                print(f"::error::{args.file} must be saved as UTF-8 with BOM and Windows line endings. "
+                      "Run: python3 tools/normalize_data.py and commit the result.")
+            return 1
+        if failed:
+            return 1
+        print("data.csv is clean")
+        return 0
+
     if not args.dry_run:
-        out = io.StringIO()
-        csv.writer(out, lineterminator="\r\n").writerows([header] + data)
         with open(args.file, "wb") as f:
-            f.write(b"\xef\xbb\xbf" + out.getvalue().encode("utf-8"))
+            f.write(cleaned)
         print(f"wrote {args.file}")
+        if new_index is not None and new_index != index_text:
+            with open(INDEX_FILE, "w", encoding="utf-8", newline="") as f:
+                f.write(new_index)
+            print("updated the book count in the link preview (index.html)")
+    return 0
 
 
 if __name__ == "__main__":
