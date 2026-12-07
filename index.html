@@ -1310,6 +1310,9 @@
         // Where a copy sits on the shelves: listed per copy when a book has several
         const LOCATION_FIELDS = ["م. رف", "م. مجموعة", "م. التصنيف", "التصنيف"];
         const LISTS_KEY = "lib_lists";
+        // Permanent book number (first column of data.csv, filled by tools/normalize_data.py).
+        // Favorites and shared links use it, so they survive corrections to a title or author.
+        const ID_FIELD = "رقم";
 
         // A "book" groups identical copies (same title, author and part)
         let groups = [];
@@ -1351,7 +1354,7 @@
                 });
 
                 allRows = parsed.data;
-                headers = (parsed.meta.fields || Object.keys(allRows[0] || {})).filter(h => h);
+                headers = (parsed.meta.fields || Object.keys(allRows[0] || {})).filter(h => h && h !== ID_FIELD);
                 // The part column is also indexed as "ج1" so searching "متى ج1" still works
                 // now that part numbers are no longer repeated in titles.
                 normIndex = allRows.map(row => headers.map(h => {
@@ -1461,8 +1464,7 @@
             const bf = params.get('bf'), bv = (params.get('bv') || '').trim();
             filters.browse = bf && bv && headers.includes(bf)
                 ? { field: bf, key: normalizeArabic(bv), label: bv } : null;
-            const bookKey = params.get('book');
-            return bookKey ? groups.find(g => g.key === bookKey) || null : null;
+            return findBook(params.get('book'));
         }
 
         function stateUrl(bookGroup, forSharing) {
@@ -1477,7 +1479,7 @@
                 if (filters[f] && !(forSharing && f === 'list')) params.set(name, filters[f]);
             });
             if (filters.browse) { params.set('bf', filters.browse.field); params.set('bv', filters.browse.label); }
-            if (bookGroup) params.set('book', bookGroup.key);
+            if (bookGroup) params.set('book', bookGroup.id);
             const query = params.toString();
             return location.pathname + (query ? '?' + query : '');
         }
@@ -1490,7 +1492,7 @@
 
         // Link to one book only (for the share button)
         function bookShareUrl(g) {
-            return location.origin + location.pathname + '?book=' + encodeURIComponent(g.key);
+            return location.origin + location.pathname + '?book=' + encodeURIComponent(g.id);
         }
 
         // Keep the address in step with what's on screen (no new history entry)
@@ -1528,18 +1530,31 @@
             groups = [];
             allRows.forEach((row, i) => {
                 Object.defineProperty(row, '__i', { value: i });
+                Object.defineProperty(row, '__id', { value: String(row[ID_FIELD] || '').trim() || 'r' + i });
                 const title = normalizeArabic(row[TITLE_FIELD]);
                 const key = title
                     ? [title, normalizeArabic(row[AUTHOR_FIELD]), normalizeArabic(row[PART_FIELD])].join('|')
                     : '#' + i;   // books without a title are never merged
                 let g = byKey.get(key);
                 if (!g) {
-                    g = { key, rows: [] };
+                    g = { key, id: '', rows: [] };
                     byKey.set(key, g);
                     groups.push(g);
                 }
                 g.rows.push(row);
             });
+            // A book's number = its first copy's number
+            groups.forEach(g => { g.id = g.rows[0].__id; });
+            groupById = new Map();
+            groups.forEach(g => g.rows.forEach(r => groupById.set(r.__id, g)));
+        }
+
+        let groupById = new Map();   // any copy's number -> its book
+
+        // ?book=1234, or an old-style link (title|author|part) from before book numbers
+        function findBook(ref) {
+            if (!ref) return null;
+            return groupById.get(ref) || groups.find(g => g.key === ref) || null;
         }
 
         // "أ، ب" / "أ - ب" / "أ و ب" -> ["أ", "ب"] for person fields
@@ -1555,12 +1570,13 @@
             return y >= 1000 && y <= 2100 ? Math.floor(y / 10) * 10 : null;
         }
 
+        // A book passes a filter when any of its copies does (copies can sit
+        // under different letters or have different years)
         function groupPassesFilters(g) {
-            const row = g.rows[0];
-            if (filters.list && !lists[filters.list].has(g.key)) return false;
-            if (filters.letter && (row[CATEGORY_LETTER_FIELD] || '').trim() !== filters.letter) return false;
-            if (filters.category && normalizeArabic(row[CATEGORY_FIELD]) !== filters.category) return false;
-            if (filters.decade && decadeOf(row) !== Number(filters.decade)) return false;
+            if (filters.list && !inList(filters.list, g)) return false;
+            if (filters.letter && !g.rows.some(r => (r[CATEGORY_LETTER_FIELD] || '').trim() === filters.letter)) return false;
+            if (filters.category && !g.rows.some(r => normalizeArabic(r[CATEGORY_FIELD]) === filters.category)) return false;
+            if (filters.decade && !g.rows.some(r => decadeOf(r) === Number(filters.decade))) return false;
             if (filters.browse) {
                 const { field, key } = filters.browse;
                 const hit = g.rows.some(r => splitValues(field, r[field]).some(v => normalizeArabic(v) === key));
@@ -1741,9 +1757,9 @@
             const author = row[AUTHOR_FIELD] || '';
             const part = partLabel(row);
             const badge = part ? `<span class="part-badge">${escapeHtml(part)}</span>` : '';
-            const flags = (lists.fav.has(g.key) ? '♥' : '') + (lists.read.has(g.key) ? '🔖' : '');
+            const flags = (inList('fav', g) ? '♥' : '') + (inList('read', g) ? '🔖' : '');
             const flagHtml = flags
-                ? `<span class="card-flags" title="${lists.fav.has(g.key) ? 'في المفضلة' : 'في قائمة القراءة'}">${flags}</span>` : '';
+                ? `<span class="card-flags" title="${inList('fav', g) ? 'في المفضلة' : 'في قائمة القراءة'}">${flags}</span>` : '';
             const copies = g.rows.length > 1 ? `<span class="copies-badge">${copiesLabel(g.rows.length)}</span>` : '';
             // Where to find it: shelf code(s) of the copies
             const shelves = [...new Set(g.rows.map(r => (r[SHELF_FIELD] || '').trim()).filter(Boolean))];
@@ -1798,7 +1814,7 @@
         }
 
         function listButtonsHtml(g) {
-            const fav = lists.fav.has(g.key), read = lists.read.has(g.key);
+            const fav = inList('fav', g), read = inList('read', g);
             return `<div class="modal-actions">
                 <button type="button" class="list-toggle" data-list="fav" aria-pressed="${fav}">${fav ? '♥ في المفضلة' : '♡ المفضلة'}</button>
                 <button type="button" class="list-toggle" data-list="read" aria-pressed="${read}">${read ? '✓ في قائمة القراءة' : '🔖 للقراءة'}</button>
@@ -1855,9 +1871,7 @@
             const toggle = e.target.closest('.list-toggle');
             if (toggle && modalGroup) {
                 const name = toggle.getAttribute('data-list');
-                const set = lists[name];
-                if (set.has(modalGroup.key)) set.delete(modalGroup.key); else set.add(modalGroup.key);
-                saveLists();
+                toggleInList(name, modalGroup);
                 toggle.outerHTML = new DOMParser().parseFromString(listButtonsHtml(modalGroup), 'text/html')
                     .querySelector(`[data-list="${name}"]`).outerHTML;
                 refreshCard(modalGroup);
@@ -1999,12 +2013,39 @@
         }
 
         // ---------- Favorites & reading list (saved on this device) ----------
+        // Lists hold book numbers. Entries saved before book numbers existed
+        // (title|author|part) are converted once; unknown entries are kept as is.
         function loadLists() {
-            try {
-                const saved = JSON.parse(localStorage.getItem(LISTS_KEY) || '{}');
-                lists.fav = new Set(saved.fav || []);
-                lists.read = new Set(saved.read || []);
-            } catch (e) { }
+            let saved = {};
+            try { saved = JSON.parse(localStorage.getItem(LISTS_KEY) || '{}'); } catch (e) { }
+            let converted = false;
+            ['fav', 'read'].forEach(name => {
+                lists[name] = new Set((saved[name] || []).map(entry => {
+                    entry = String(entry);
+                    if (groupById.has(entry)) return entry;
+                    const g = groups.find(x => x.key === entry);
+                    if (g) { converted = true; return g.id; }
+                    return entry;
+                }));
+            });
+            if (converted) saveLists();
+        }
+
+        // In the list when any copy's number is there (copies can be regrouped later)
+        function inList(name, g) {
+            const set = lists[name];
+            return g.rows.some(r => set.has(r.__id));
+        }
+
+        function toggleInList(name, g) {
+            const set = lists[name];
+            if (inList(name, g)) g.rows.forEach(r => set.delete(r.__id));
+            else set.add(g.id);
+            saveLists();
+        }
+
+        function listSize(name) {
+            return groups.filter(g => inList(name, g)).length;
         }
 
         function saveLists() {
@@ -2023,12 +2064,12 @@
 
         function buildFacetData() {
             const letters = new Map(), decades = new Map();
+            // Counted per book, under every letter / decade any of its copies has
             groups.forEach(g => {
-                const row = g.rows[0];
-                const l = (row[CATEGORY_LETTER_FIELD] || '').trim();
-                if (l) letters.set(l, (letters.get(l) || 0) + 1);
-                const d = decadeOf(row);
-                if (d) decades.set(d, (decades.get(d) || 0) + 1);
+                new Set(g.rows.map(r => (r[CATEGORY_LETTER_FIELD] || '').trim()).filter(Boolean))
+                    .forEach(l => letters.set(l, (letters.get(l) || 0) + 1));
+                new Set(g.rows.map(decadeOf).filter(Boolean))
+                    .forEach(d => decades.set(d, (decades.get(d) || 0) + 1));
             });
             facetData = {
                 letters: [...letters.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ar')),
@@ -2046,8 +2087,9 @@
 
         function renderFilterBody() {
             if (!facetData) buildFacetData();
-            const listChips = ['fav', 'read'].map(k => chipHtml('list', k, LIST_LABELS[k], lists[k].size)).join('');
-            const listNote = lists.fav.size + lists.read.size === 0
+            const sizes = { fav: listSize('fav'), read: listSize('read') };
+            const listChips = ['fav', 'read'].map(k => chipHtml('list', k, LIST_LABELS[k], sizes[k])).join('');
+            const listNote = sizes.fav + sizes.read === 0
                 ? '<div class="empty-note">اضغط ♡ أو 🔖 في تفاصيل أي كتاب لإضافته إلى قوائمك.</div>' : '';
             document.getElementById('filterBody').innerHTML = `
                 <section class="filter-section"><h4>قوائمي</h4>
