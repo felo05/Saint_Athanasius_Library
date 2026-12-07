@@ -65,6 +65,10 @@ PREFERRED_SPELLINGS = {
     "المجلس الوطني للثقافة والفنون والآداب",
     "مكتبة كنيسة الإخوة",
     "مكتبة الإخوة",
+    "التفتوا إليّ",
+    "منى رجب",
+    "مركز الأهرام للترجمة والنشر",
+    "محمد علي أحمد",
 }
 # Person titles always take "ال" (دكتور -> الدكتور, أسقف عام -> الأسقف العام),
 # like القمص / القس / الأب. Only entries made up entirely of titles are changed:
@@ -202,11 +206,18 @@ PART_MARKER = re.compile(
 
 def remove_part_from_title(title, part):
     """If the title names the same part number as the الجزء column, drop it
-    from the title: "تفسير انجيل متى ج1" + part 1 -> "تفسير انجيل متى".
+    from the title: "تفسير انجيل متى ج1" + part 1 -> "تفسير انجيل متى", and
+    "عودة الروح 1" + part 1 -> "عودة الروح".
     Titles with more than one marker, or a different number, are left alone."""
     if not part.isdigit():
         return title
     markers = list(PART_MARKER.finditer(title))
+    if not markers:
+        # A plain number at the end of the title: "عودة الروح 1" + part 1
+        m = re.search(r"\s+(\d+)$", title)
+        if m and int(m.group(1)) == int(part) and title[:m.start()].strip():
+            return title[:m.start()].strip()
+        return title
     if len(markers) != 1:
         return title
     m = markers[0]
