@@ -4,6 +4,7 @@
 Usage (from the repository root):
     python3 tools/normalize_data.py                 # rewrite data.csv in place
     python3 tools/normalize_data.py --dry-run       # only write the report
+    python3 tools/normalize_data.py --check         # fail if data.csv needs clean-up (CI)
     python3 tools/normalize_data.py --report changes.csv
 
 Safe to run again after adding new books: it only changes what is inconsistent.
@@ -240,6 +241,8 @@ def main():
     ap.add_argument("--file", default=DATA_FILE)
     ap.add_argument("--report", default="data-cleanup-report.csv")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--check", action="store_true",
+                    help="change nothing; exit with an error if data.csv needs clean-up (used by GitHub Actions)")
     args = ap.parse_args()
 
     raw = open(args.file, "rb").read()
@@ -358,12 +361,30 @@ def main():
         print(f"  {n:5}  {reason}")
     print(f"report: {args.report}")
 
+    out = io.StringIO()
+    csv.writer(out, lineterminator="\r\n").writerows([header] + data)
+    cleaned = b"\xef\xbb\xbf" + out.getvalue().encode("utf-8")
+
+    if args.check:
+        for r, c, b, a, why in report_rows:
+            if why.startswith("CHECK"):
+                print(f"::warning title=Row {r}::{c}: {why[7:]} ({b})")
+        if cleaned != raw:
+            if changed_cells:
+                print(f"::error::{args.file} needs clean-up ({changed_cells} cells). "
+                      "Run: python3 tools/normalize_data.py and commit the result.")
+            else:
+                print(f"::error::{args.file} must be saved as UTF-8 with BOM and Windows line endings. "
+                      "Run: python3 tools/normalize_data.py and commit the result.")
+            return 1
+        print("data.csv is clean")
+        return 0
+
     if not args.dry_run:
-        out = io.StringIO()
-        csv.writer(out, lineterminator="\r\n").writerows([header] + data)
         with open(args.file, "wb") as f:
-            f.write(b"\xef\xbb\xbf" + out.getvalue().encode("utf-8"))
+            f.write(cleaned)
         print(f"wrote {args.file}")
+    return 0
 
 
 if __name__ == "__main__":

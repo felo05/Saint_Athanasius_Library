@@ -7,6 +7,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="فهرس كتب مكتبة البابا أثناسيوس الرسولي - كنيسة القديسة دميانة بالهرم">
     <meta name="theme-color" content="#1f3a5f">
+    <!-- Link preview (WhatsApp, Facebook, Telegram...) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="مكتبة البابا أثناسيوس الرسولي">
+    <meta property="og:title" content="مكتبة البابا أثناسيوس الرسولي - فهرس الكتب">
+    <meta property="og:description" content="ابحث في أكثر من ٧٠٠٠ كتاب بمكتبة كنيسة القديسة دميانة بالهرم: بالعنوان أو المؤلف أو التصنيف.">
+    <meta property="og:url" content="https://felo05.github.io/Saint_Athanasius_Library/">
+    <meta property="og:image" content="https://felo05.github.io/Saint_Athanasius_Library/icons/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="مكتبة البابا أثناسيوس الرسولي">
+    <meta property="og:locale" content="ar_AR">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -322,6 +334,14 @@
             border: 1px solid var(--border);
             border-radius: 6px;
             padding: 0 6px;
+        }
+
+        .shelf-badge {
+            flex-shrink: 0;
+            font-size: 12px;
+            color: var(--text-muted);
+            direction: rtl;
+            white-space: nowrap;
         }
 
         .card-flags {
@@ -773,6 +793,25 @@
             cursor: pointer;
         }
 
+        .share-button {
+            margin-inline-start: auto;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: calc(24px + env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text);
+            color: var(--bg);
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 2000;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+            pointer-events: none;
+        }
+
         .list-toggle[aria-pressed="true"] {
             background: var(--accent-soft);
             border-color: var(--accent);
@@ -1018,6 +1057,8 @@
 
     <div class="card-grid" id="cardGrid"></div>
 
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
     <div class="modal-overlay hidden" id="modalOverlay" role="dialog" aria-labelledby="modalTitle">
         <div class="modal-box">
             <button class="modal-close" id="modalClose" aria-label="إغلاق">✕</button>
@@ -1053,6 +1094,7 @@
         const AUTHOR_FIELD = "اسم المؤلف";
         const YEAR_FIELD = "سنة النشر";
         const PART_FIELD = "الجزء";
+        const SHELF_FIELD = "م. رف";
 
         // "1" -> "ج1", "1، 2" -> "ج1، 2"; non-numeric parts (e.g. months) as written
         // If the title still names a part itself ("معجم ... ج1" with الجزء 6), the
@@ -1066,7 +1108,8 @@
         }
         const ALL_COLUMNS_VALUE = "__ALL__";
         const PAGE_SIZE = 24;
-        const STORAGE_KEY = "lib_search_state";
+        const OLD_STORAGE_KEY = "lib_search_state";   // search used to be restored from here
+        const DIGITS_KEY = "lib_digits";
         const THEME_KEY = "lib_theme";
         // Fields shown as tappable links in the book details: tapping one
         // lists every book with the same author / series / publisher...
@@ -1160,8 +1203,8 @@
                 buildGroups();
                 loadLists();
                 setupColumnDropdown();
-                restoreSavedState();
                 setupFilters();
+                const linkedBook = applyUrlState();
 
                 const grid = document.getElementById('cardGrid');
                 const openCard = (card) => {
@@ -1182,6 +1225,7 @@
                 });
 
                 refreshResults();
+                if (linkedBook) openModal(linkedBook);
 
                 const debouncedRefresh = debounce(refreshResults, 200);
                 document.getElementById('searchInput').addEventListener('input', () => {
@@ -1235,21 +1279,57 @@
                     .map(h => `<option value="${h}">${h}</option>`).join("");
         }
 
-        function restoreSavedState() {
-            try {
-                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-                if (saved.query) document.getElementById('searchInput').value = saved.query;
-                const columnSelect = document.getElementById('columnSelect');
-                if (saved.column) columnSelect.value = cleanHeader(saved.column);
-                if (columnSelect.selectedIndex < 0) columnSelect.value = ALL_COLUMNS_VALUE;
-                if (saved.sort) document.getElementById('sortSelect').value = saved.sort;
-            } catch (e) { }
+        // ---------- State in the link ----------
+        // The search, filters and the open book live in the page address, so a
+        // reload shows exactly the same thing and any view can be shared.
+        // ?q=...&col=...&sort=...&list=...&letter=...&cat=...&decade=...&bf=<field>&bv=<value>&book=<key>
+        const URL_FILTERS = { list: 'list', letter: 'letter', category: 'cat', decade: 'decade' };
+
+        function applyUrlState() {
+            try { localStorage.removeItem(OLD_STORAGE_KEY); } catch (e) { }
+            const params = new URLSearchParams(location.search);
+            const input = document.getElementById('searchInput');
+            const columnSelect = document.getElementById('columnSelect');
+            const sortSelect = document.getElementById('sortSelect');
+            input.value = params.get('q') || '';
+            if (params.get('col')) columnSelect.value = params.get('col');
+            if (columnSelect.selectedIndex < 0) columnSelect.value = ALL_COLUMNS_VALUE;
+            if (params.get('sort')) sortSelect.value = params.get('sort');
+            if (sortSelect.selectedIndex < 0) sortSelect.value = 'default';
+            Object.entries(URL_FILTERS).forEach(([f, name]) => { filters[f] = params.get(name) || ''; });
+            if (filters.list && !lists[filters.list]) filters.list = '';
+            const bf = params.get('bf'), bv = (params.get('bv') || '').trim();
+            filters.browse = bf && bv && headers.includes(bf)
+                ? { field: bf, key: normalizeArabic(bv), label: bv } : null;
+            const bookKey = params.get('book');
+            return bookKey ? groups.find(g => g.key === bookKey) || null : null;
         }
 
-        function saveState(query, column, sort) {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({ query, column, sort }));
-            } catch (e) { }
+        function stateUrl(bookGroup) {
+            const params = new URLSearchParams();
+            const q = document.getElementById('searchInput').value.trim();
+            const col = document.getElementById('columnSelect').value;
+            const sort = document.getElementById('sortSelect').value;
+            if (q) params.set('q', q);
+            if (q && col !== ALL_COLUMNS_VALUE) params.set('col', col);
+            if (sort !== 'default') params.set('sort', sort);
+            Object.entries(URL_FILTERS).forEach(([f, name]) => { if (filters[f]) params.set(name, filters[f]); });
+            if (filters.browse) { params.set('bf', filters.browse.field); params.set('bv', filters.browse.label); }
+            if (bookGroup) params.set('book', bookGroup.key);
+            const query = params.toString();
+            return location.pathname + (query ? '?' + query : '');
+        }
+
+        // Link to one book only (for the share button)
+        function bookShareUrl(g) {
+            return location.origin + location.pathname + '?book=' + encodeURIComponent(g.key);
+        }
+
+        // Keep the address in step with what's on screen (no new history entry)
+        function syncUrl() {
+            const top = overlayStack[overlayStack.length - 1];
+            const url = stateUrl(top && top.id === 'modalOverlay' ? modalGroup : null);
+            try { history.replaceState(history.state, '', url); } catch (e) { }
         }
 
         function sortRows(rows, mode) {
@@ -1350,7 +1430,7 @@
             highlightAuthor = colIdx === -1 || column === AUTHOR_FIELD;
             renderCards(sortGroups(result, sortMode));
             renderActiveFilters();
-            saveState(document.getElementById('searchInput').value, column, sortMode);
+            syncUrl();
         }
 
         function copiesLabel(n) {
@@ -1414,11 +1494,15 @@
             const flagHtml = flags
                 ? `<span class="card-flags" title="${lists.fav.has(g.key) ? 'في المفضلة' : 'في قائمة القراءة'}">${flags}</span>` : '';
             const copies = g.rows.length > 1 ? `<span class="copies-badge">${copiesLabel(g.rows.length)}</span>` : '';
+            // Where to find it: shelf code(s) of the copies
+            const shelves = [...new Set(g.rows.map(r => (r[SHELF_FIELD] || '').trim()).filter(Boolean))];
+            const shelf = shelves.length
+                ? `<span class="shelf-badge" title="رقم الرف"><span aria-hidden="true">📍</span> رف ${escapeHtml(shelves.slice(0, 2).join('، '))}${shelves.length > 2 ? '…' : ''}</span>` : '';
             return `<div class="book-card" role="button" tabindex="0" data-index="${idx}">
                     <div class="book-title">${highlightTitle ? highlight(title, highlightWords) : escapeHtml(title)}${badge}</div>
                     <div class="book-meta">
                         <div class="book-author">${highlightAuthor ? highlight(author, highlightWords) : escapeHtml(author)}</div>
-                        ${flagHtml}${copies}
+                        ${flagHtml}${copies}${shelf}
                     </div>
                 </div>`;
         }
@@ -1467,6 +1551,7 @@
             return `<div class="modal-actions">
                 <button type="button" class="list-toggle" data-list="fav" aria-pressed="${fav}">${fav ? '♥ في المفضلة' : '♡ المفضلة'}</button>
                 <button type="button" class="list-toggle" data-list="read" aria-pressed="${read}">${read ? '✓ في قائمة القراءة' : '🔖 للقراءة'}</button>
+                <button type="button" class="list-toggle share-button" id="shareBook">↗ مشاركة</button>
             </div>`;
         }
 
@@ -1507,10 +1592,14 @@
 
             document.getElementById('modalDetails').innerHTML =
                 listButtonsHtml(g) + (details || '<div class="detail-row">لا توجد تفاصيل إضافية</div>') + copies;
-            showOverlay('modalOverlay', opener);
+            showOverlay('modalOverlay', opener, stateUrl(g));
         }
 
         document.getElementById('modalDetails').addEventListener('click', (e) => {
+            if (e.target.closest('#shareBook') && modalGroup) {
+                shareBook(modalGroup);
+                return;
+            }
             // ♡ / 🔖 buttons
             const toggle = e.target.closest('.list-toggle');
             if (toggle && modalGroup) {
@@ -1537,6 +1626,33 @@
             const idx = currentGroups.indexOf(g);
             const card = document.querySelector(`.book-card[data-index="${idx}"]`);
             if (idx >= 0 && card) card.outerHTML = cardHtml(g, idx);
+        }
+
+        // Phone share sheet when available, otherwise copy the link
+        async function shareBook(g) {
+            const url = bookShareUrl(g);
+            const row = g.rows[0];
+            const title = row[TITLE_FIELD] || 'كتاب';
+            const text = row[AUTHOR_FIELD] ? `${title} - ${row[AUTHOR_FIELD]}` : title;
+            if (navigator.share) {
+                try { await navigator.share({ title, text, url }); return; }
+                catch (e) { if (e && e.name === 'AbortError') return; }
+            }
+            try {
+                await navigator.clipboard.writeText(url);
+                showToast('تم نسخ رابط الكتاب');
+            } catch (e) {
+                window.prompt('انسخ الرابط:', url);
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
         }
 
         // Show every book whose `field` is exactly `value` (from book details,
@@ -1617,7 +1733,11 @@
                     <div class="chip-list scroll" id="categoryChips">${facetData.categories
                         .map(c => chipHtml('category', normalizeArabic(c.label), c.label, c.count)).join('')}</div></section>
                 <section class="filter-section"><h4>عقد النشر</h4>
-                    <div class="chip-list">${facetData.decades.map(([d, n]) => chipHtml('decade', d, decadeLabel(d), n)).join('')}</div></section>`;
+                    <div class="chip-list">${facetData.decades.map(([d, n]) => chipHtml('decade', d, decadeLabel(d), n)).join('')}</div></section>
+                <section class="filter-section"><h4>شكل الأرقام</h4>
+                    <div class="chip-list">${[['western', '123'], ['arabic', '١٢٣']].map(([v, l]) =>
+                        `<button type="button" class="chip${digitMode === v ? ' selected' : ''}" data-digits="${v}"
+                            aria-pressed="${digitMode === v}">${l}</button>`).join('')}</div></section>`;
         }
 
         function filterLabel(facet) {
@@ -1662,6 +1782,16 @@
                 renderFilterBody();
             });
             document.getElementById('filterBody').addEventListener('click', (e) => {
+                const digitChip = e.target.closest('.chip[data-digits]');
+                if (digitChip) {
+                    setDigitMode(digitChip.getAttribute('data-digits'));
+                    digitChip.parentElement.querySelectorAll('.chip').forEach(c => {
+                        const on = c === digitChip;
+                        c.classList.toggle('selected', on);
+                        c.setAttribute('aria-pressed', on);
+                    });
+                    return;
+                }
                 const chip = e.target.closest('.chip[data-facet]');
                 if (!chip) return;
                 const facet = chip.getAttribute('data-facet');
@@ -1933,14 +2063,14 @@
         // button closes it instead of leaving the site.
         const overlayStack = [];
 
-        function showOverlay(id, opener) {
+        function showOverlay(id, opener, url) {
             const el = document.getElementById(id);
             if (overlayStack.some(o => o.id === id)) return;
             el.classList.remove('hidden');
             el.setAttribute('aria-modal', 'true');
             document.body.style.overflow = 'hidden';
             overlayStack.push({ id, opener: opener || document.activeElement });
-            try { history.pushState({ overlay: id }, ''); } catch (e) { }
+            try { history.pushState({ overlay: id }, '', url || location.href); } catch (e) { }
             const focusTarget = el.querySelector('.modal-close');
             if (focusTarget) focusTarget.focus({ preventScroll: true });
         }
@@ -1964,11 +2094,14 @@
             const before = overlayStack.length;
             history.back();
             // Fallback if the history entry is missing (e.g. pushState failed)
-            setTimeout(() => { if (overlayStack.length === before) hideTopOverlay(); }, 300);
+            setTimeout(() => { if (overlayStack.length === before) { hideTopOverlay(); syncUrl(); } }, 300);
         }
 
         window.addEventListener('popstate', () => {
             if (overlayStack.length) hideTopOverlay();
+            // Filters may have changed while a window was open: write them into
+            // the entry we're back on, without the closed book
+            syncUrl();
         });
 
         function openStats(e) {
@@ -2008,6 +2141,45 @@
             try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) { }
             updateThemeIcon();
         });
+
+        // ---------- Digits: 123 or ١٢٣ everywhere on the page ----------
+        // Applied to the displayed text only (never to the data or the search box).
+        let digitMode = 'western';
+        try { if (localStorage.getItem(DIGITS_KEY) === 'arabic') digitMode = 'arabic'; } catch (e) { }
+
+        function convertDigits(text) {
+            return digitMode === 'arabic'
+                ? text.replace(/[0-9]/g, d => String.fromCharCode(0x0660 + Number(d)))
+                : text.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/(\d)٬(?=\d)/g, '$1,');
+        }
+
+        function convertDigitsIn(root) {
+            if (root.nodeType === Node.TEXT_NODE) {
+                const v = convertDigits(root.nodeValue);
+                if (v !== root.nodeValue) root.nodeValue = v;
+                return;
+            }
+            if (root.nodeType !== Node.ELEMENT_NODE || /^(SCRIPT|STYLE|INPUT|TEXTAREA|SELECT)$/.test(root.tagName)) return;
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                const v = convertDigits(n.nodeValue);
+                if (v !== n.nodeValue) n.nodeValue = v;
+            }
+        }
+
+        function setDigitMode(mode) {
+            digitMode = mode === 'arabic' ? 'arabic' : 'western';
+            try { localStorage.setItem(DIGITS_KEY, digitMode); } catch (e) { }
+            convertDigitsIn(document.body);
+            // <option> text isn't reached by the walker's text filter in all browsers
+            document.querySelectorAll('option').forEach(o => { o.textContent = convertDigits(o.textContent); });
+        }
+
+        new MutationObserver(records => records.forEach(r => {
+            if (r.type === 'characterData') convertDigitsIn(r.target);
+            else r.addedNodes.forEach(convertDigitsIn);
+        })).observe(document.body, { childList: true, subtree: true, characterData: true });
+        convertDigitsIn(document.body);
 
         function escapeHtml(str) {
             return String(str)
